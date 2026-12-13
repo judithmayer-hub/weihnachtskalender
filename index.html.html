@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Der Rätsel-Adventskalender</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6efe4;--card:#fffaf2;--ink:#2b2118;--mute:#7a6a58;--red:#a8281f;--green:#1f5a3a;--line:#e2d3bd}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17201b;--card:#202c25;--ink:#f1e9d8;--mute:#a9b3a6;--red:#ef8a7f;--green:#8fd1a4;--line:#34463b}}
+:root[data-theme="dark"]{--bg:#17201b;--card:#202c25;--ink:#f1e9d8;--mute:#a9b3a6;--red:#ef8a7f;--green:#8fd1a4;--line:#34463b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,'Times New Roman',serif;min-height:100vh;display:flex;justify-content:center;padding:28px 16px}
+main{width:100%;max-width:460px;text-align:center}
+h1{font-size:28px;margin:6px 0 4px;line-height:1.2}
+p.sub{color:var(--mute);margin:0 0 22px;font-size:16px;line-height:1.5}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 18px}
+input{width:100%;font:inherit;font-size:20px;padding:14px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);text-align:center}
+input:focus{outline:none;border-color:var(--red)}
+button{margin-top:12px;width:100%;font:inherit;font-size:18px;padding:14px;border:0;border-radius:10px;background:var(--red);color:#fff;cursor:pointer}
+#res{margin-top:20px;min-height:90px}
+.ok .n{font-size:84px;font-weight:bold;color:var(--green);line-height:1}
+.ok .t{font-size:18px;margin-bottom:6px}
+.no{color:var(--red);font-size:18px}
+.old{color:var(--mute);font-size:16px}
+.done{margin-top:18px;color:var(--mute);font-size:14px;line-height:1.7}
+.done b{display:inline-block;min-width:28px;padding:2px 6px;margin:2px;border:1px solid var(--line);border-radius:6px;color:var(--ink);font-weight:normal}
+</style></head><body><main>
+<div style="font-size:44px">🎄</div>
+<h1>Dein Rätsel-Adventskalender</h1>
+<p class="sub">Löse das Rätsel aus der Kugel und tippe das Lösungswort (oder die Zahl) hier ein. Dann verrät dir die Seite, welches Türchen du öffnen darfst.</p>
+<div class="card">
+<input id="a" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Lösung eingeben" aria-label="Lösung">
+<button id="b">Prüfen</button>
+<div id="res" aria-live="polite"></div>
+</div>
+<div class="done" id="done"></div>
+</main>
+<script>
+const MAP={"4080425613634095":10,"1497329562937327":10,"2111898743774339":10,"3946260011071327":10,"6897486343888463":10,"4191324463858755":11,"1522128570055177":11,"827057663831724":11,"8360196960978686":8,"2522576093123485":8,"5510931992849508":16,"8132193793844931":16,"1390184647448235":16,"3099803548639270":16,"3827524162519179":16,"585965054981840":16,"22616976272043":7,"1773770714677776":7,"4703143069853223":22,"1477317161215717":22,"883044089779219":12,"7581465574490662":12,"8778050721105050":4,"8730774951707919":4,"2048180063944886":4,"2826431137786484":3,"8271246625347863":3,"8578278995052877":3,"4993104967450690":3,"8177844920747384":6,"7002799992191680":14,"4274260810595520":2,"5021774554541007":17,"5784034681177976":17,"7740500864855351":24,"4576884208293870":24,"8112181868317445":24,"4486319759568024":1,"2269568450112769":1,"4125947094803265":19,"3685258378227350":19,"2643594605233753":19,"3312273492006626":18,"3459861714577803":18,"2187369357253581":18,"3664767984858145":18,"3076765177502062":23,"5850724214591682":23,"7381718848016824":21,"4047828372347720":21,"796401963199992":21,"7472168844030747":15,"2745146417448654":15,"7099132614624371":5,"2539759715328870":9,"6812703815544779":20,"2139549459114767":20,"8044229824983510":13};
+const h=(str,seed=0)=>{let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,ch;i<str.length;i++){ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677);}
+h1=Math.imul(h1^(h1>>>16),2246822507);h1^=Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507);h2^=Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0);};
+const norm=s=>s.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z0-9]/g,'');
+let opened=[];try{opened=JSON.parse(localStorage.getItem('xmas26')||'[]')}catch(e){}
+const res=document.getElementById('res'),inp=document.getElementById('a');
+function showDone(){const d=document.getElementById('done');d.innerHTML=opened.length?'Schon geöffnet: '+opened.slice().sort((x,y)=>x-y).map(n=>'<b>'+n+'</b>').join(''):''}
+function check(){
+  const k=norm(inp.value);if(!k){return}
+  let d=MAP[String(h('xmas26|'+k))];
+  if(!d){for(const p of ['der','die','das','ein','eine']){if(k.startsWith(p)&&k.length>p.length){d=MAP[String(h('xmas26|'+k.slice(p.length)))];if(d)break}}}
+  if(d){
+    const again=opened.includes(d);
+    res.innerHTML='<div class="ok"><div class="t">'+(again?'Das war schon richtig – dein Türchen:':'Richtig! Du darfst heute öffnen:')+'</div><div class="n">'+d+'</div></div>';
+    if(!again){opened.push(d);try{localStorage.setItem('xmas26',JSON.stringify(opened))}catch(e){}}
+    showDone();
+  }else{
+    res.innerHTML='<div class="no">Leider nicht ganz. Denk noch mal nach, du schaffst das!</div>';
+  }
+}
+document.getElementById('b').onclick=check;
+inp.addEventListener('keydown',e=>{if(e.key==='Enter')check()});
+showDone();
+</script></body></html>
